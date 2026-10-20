@@ -9,6 +9,11 @@ All notable changes to this project will be documented in this file.
 #### Web
 * Temporarily disable the search dropdown that listed undiscovered zones with an "I've reached" button, as it was often clicked by accident; search still highlights matching zones in the graph
 
+### Fixed
+
+#### Mod
+* Support Elden Ring v1.17.2 (exe 2.7.2)
+
 ## 1.5.1
 
 ### Changed
