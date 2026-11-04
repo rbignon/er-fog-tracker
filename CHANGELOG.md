@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+#### Web
+* Fix the graph not rendering because D3.js was blocked by its integrity check: load D3 v7.9.0 from a pinned jsDelivr URL instead of the floating d3js.org alias, which started serving a newer release
+
 ## 1.5.2
 
 ### Changed
