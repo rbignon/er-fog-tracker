@@ -8,6 +8,7 @@ import * as State from './state.js';
 import * as Exploration from './exploration.js';
 import * as PositionManager from './positionManager.js';
 import { TIMING } from './constants.js';
+import { parseGroup, groupColor, updateGroupLegend } from './groups.js';
 
 // Track which tags are selected for filtering
 const selectedTagFilters = new Set();
@@ -146,13 +147,27 @@ export function renderGraph(preservePositions = false) {
                 .on('end', event => dragended(event, simulation))
         );
 
+    // Ring in the color of the area's group. Undiscovered areas show none: it would be a spoiler.
+    // An ellipse, so that the many styles of ".node circle" leave it alone.
+    const shownGroup = d => {
+        if (d.isPlaceholder || (explorationMode && !d.explorationStatus.discovered)) return null;
+        return parseGroup(d.scaling);
+    };
+    node.filter(d => shownGroup(d) !== null)
+        .append('ellipse')
+        .attr('class', 'group-ring')
+        .attr('rx', d => (d.isBoss ? 15 : 12))
+        .attr('ry', d => (d.isBoss ? 15 : 12))
+        .attr('stroke', d => groupColor(shownGroup(d).number));
+    updateGroupLegend(visibleNodes.map(shownGroup).filter(group => group !== null));
+
     node.append('circle').attr('r', d => {
         if (explorationMode && !d.explorationStatus.discovered) return 7;
         return d.isBoss ? 10 : 7;
     });
 
     node.append('text')
-        .attr('dx', 12)
+        .attr('dx', d => (shownGroup(d) ? 18 : 12))
         .attr('dy', 4)
         .text(d => getNodeLabel(d, explorationMode, explorationState));
 

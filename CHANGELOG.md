@@ -4,6 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+#### Web
+* Color areas by group, with the key item of each group in the legend, for logs that have groups (Archipelago with fog groups)
+
 ### Fixed
 
 #### Web

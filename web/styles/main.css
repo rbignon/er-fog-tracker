@@ -1410,6 +1410,17 @@ marker path {
     opacity: 0.2;
 }
 
+/* Group of the area, when the log has groups (groups.js) */
+.node .group-ring {
+    fill: none;
+    stroke-width: 2.5px;
+    pointer-events: none;
+}
+
+.node.dimmed .group-ring {
+    opacity: 0.2;
+}
+
 /* Frontier highlight styles */
 .node.frontier-highlight circle {
     fill: #60a0d0 !important;
@@ -1850,8 +1861,12 @@ marker path {
     background: #e0a020;
 }
 
-/* Legend separator (for passage/hub distinction) */
-.legend-item.legend-separator {
+.legend-node.group-ring {
+    border: 2.5px solid;
+}
+
+/* Legend separator (for passage/hub distinction, and groups) */
+.legend-separator {
     margin-top: 8px;
     padding-top: 8px;
     border-top: 1px solid #2a2520;
