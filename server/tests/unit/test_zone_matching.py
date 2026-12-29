@@ -1129,6 +1129,65 @@ class TestFindPathPrioritizingDiscovered:
 class TestComputeZoneExits:
     """Tests for compute_zone_exits function."""
 
+    @staticmethod
+    def _loop(source_id="gravesite", target_id="rauhbase", **link):
+        """A random link whose two ends lie in areas also joined on foot, and what is discovered."""
+        zone_pairs = [
+            {
+                "id": "loop",
+                "type": "random",
+                "source": source_id.title(),
+                "source_id": source_id,
+                "target": target_id.title(),
+                "target_id": target_id,
+                "source_details": "in the tunnel",
+                "target_details": "before the arena",
+                **link,
+            },
+            *(
+                {
+                    "id": f"foot_{zone}",
+                    "type": "preexisting",
+                    "source": "Scadualtus",
+                    "source_id": "scadualtus",
+                    "target": zone.title(),
+                    "target_id": zone,
+                }
+                for zone in ("gravesite", "rauhbase")
+            ),
+        ]
+        return zone_pairs, [{"zone_link_id": "foot_gravesite"}, {"zone_link_id": "foot_rauhbase"}]
+
+    @pytest.mark.parametrize(
+        ("current", "expected"),
+        [
+            ("rauhbase", {("in the tunnel", "Gravesite"), ("before the arena", None)}),
+            ("gravesite", {("in the tunnel", None), ("before the arena", "Rauhbase")}),
+        ],
+    )
+    def test_link_inside_the_group_is_listed_from_both_ends(self, current, expected):
+        """Each end is a fog gate the player can take: the one of the current zone must be there."""
+        zone_pairs, discovered = self._loop()
+        exits = compute_zone_exits(zone_pairs, discovered, current)
+        assert {(e["description"], e["from_zone"]) for e in exits} == expected
+        assert len(exits) == 2
+        opposite = {"in the tunnel": "rauhbase", "before the arena": "gravesite"}
+        assert {e["description"]: e["target_id"] for e in exits} == opposite
+        assert {e["target"] for e in exits} == {"???"}
+
+        exits = compute_zone_exits(zone_pairs, [*discovered, {"zone_link_id": "loop"}], current)
+        assert {e["description"]: e["target"].lower() for e in exits} == opposite
+
+    def test_one_way_link_inside_the_group_is_listed_from_its_source(self):
+        zone_pairs, discovered = self._loop(is_one_way=True)
+        exits = compute_zone_exits(zone_pairs, discovered, "rauhbase")
+        assert [e["description"] for e in exits] == ["in the tunnel"]
+
+    def test_link_between_two_gates_of_a_zone_is_listed_from_both(self):
+        zone_pairs, discovered = self._loop(source_id="rauhbase")
+        exits = compute_zone_exits(zone_pairs, discovered, "rauhbase")
+        assert [e["description"] for e in exits] == ["in the tunnel", "before the arena"]
+
     def test_finds_random_exits(self, simple_zone_pairs, discovered_chapel_to_limgrave):
         exits = compute_zone_exits(simple_zone_pairs, discovered_chapel_to_limgrave, "limgrave")
         # Limgrave has exit to Caelid (random, link-4)

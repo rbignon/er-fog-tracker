@@ -503,7 +503,7 @@ Acknowledgment with resolved zone info.
 | `resolved` | The specific link that was matched |
 | `current_zone` | Zone display name player arrived in |
 | `current_zone_id` | Zone key (e.g., "limgrave_stormhill") for disambiguation |
-| `exits` | Available fog gates from current zone |
+| `exits` | Available fog gates from current zone (a link with both ends in the zones joined on foot appears twice, with the same `id`, unless it is one-way) |
 | `exits[].target_id` | Zone key of the target (even if `target` is `???`) |
 | `exits[].from_zone_id` | Zone key of `from_zone` (null when `from_zone` is null) |
 | `stats` | Discovery progress |
@@ -557,7 +557,7 @@ Response with resolved zone and exits.
 |-------|-------------|
 | `zone` | Resolved zone display name (null if not found) |
 | `zone_id` | Zone key (e.g., "limgrave_stormhill") for disambiguation |
-| `exits` | Available fog gates from current zone |
+| `exits` | Available fog gates from current zone (a link with both ends in the zones joined on foot appears twice, with the same `id`, unless it is one-way) |
 | `exits[].target_id` | Zone key of the target (even if `target` is `???`) |
 | `exits[].from_zone_id` | Zone key of `from_zone` (null when `from_zone` is null) |
 | `scaling` | Zone scaling tier text (optional, from spoiler log, without the group of Archipelago logs) |

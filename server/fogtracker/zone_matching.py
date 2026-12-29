@@ -986,7 +986,8 @@ def compute_zone_exits(
     Compute all fog gate exits accessible from a zone.
 
     Traverses discovered preexisting paths to find all "merged" zones, then lists
-    all random links exiting from those zones.
+    all random links exiting from those zones. A link with both ends in those zones is
+    listed twice, once from each fog gate.
 
     Args:
         zone_pairs: The spoiler log zone pairs
@@ -1012,38 +1013,9 @@ def compute_zone_exits(
         if pair["type"] != "random":
             continue
 
-        pair_source_id = pair["source_id"]
-        pair_target_id = pair["target_id"]
-        pair_source_name = pair["source"]
-        pair_target_name = pair["target"]
+        source = (pair["source_id"], pair["source"], pair.get("source_details") or "")
+        target = (pair["target_id"], pair["target"], pair.get("target_details") or "")
         pair_id = pair.get("id")
-
-        # Check if this link exits from one of our merged zones
-        from_zone_id = None
-        from_zone_name = None
-        to_zone_id = None
-        to_zone_name = None
-        description = None
-
-        is_one_way_link = pair.get("is_one_way", False)
-
-        if pair_source_id in merged_zone_ids:
-            from_zone_id = pair_source_id
-            from_zone_name = pair_source_name
-            to_zone_id = pair_target_id
-            to_zone_name = pair_target_name
-            # When exiting from source, use source_details as description
-            description = pair.get("source_details") or ""
-        elif pair_target_id in merged_zone_ids and not is_one_way_link:
-            # Bidirectional random links can be exited from target side too
-            from_zone_id = pair_target_id
-            from_zone_name = pair_target_name
-            to_zone_id = pair_source_id
-            to_zone_name = pair_source_name
-            # When exiting from target side, use target_details as description
-            description = pair.get("target_details") or ""
-        else:
-            continue
 
         # Deduplicate by link ID (each zone_pair is unique, even with same endpoints)
         if pair_id:
@@ -1051,27 +1023,39 @@ def compute_zone_exits(
                 continue
             seen_link_ids.add(pair_id)
 
+        # A bidirectional link can be taken from either end, and each end is a fog gate of its own.
+        # When both lie in the merged zones, both are exits: the one of the current zone must not be
+        # told only as a gate of the other zone.
+        directions = [(source, target)]
+        if not pair.get("is_one_way", False):
+            directions.append((target, source))
+
         # NOTE: We intentionally do NOT skip random links where to_zone is in merged_zone_ids.
         # Random links represent randomized fog gate destinations and should always be shown.
         # Even if the target zone is reachable via preexisting (e.g., dropping down), the
         # fog gate may have been randomized to go there, and players need to know about it.
         # The "skip internal links" logic was removed to fix parallel link display issues.
+        for (from_zone_id, from_zone_name, description), (
+            to_zone_id,
+            to_zone_name,
+            _,
+        ) in directions:
+            if from_zone_id not in merged_zone_ids:
+                continue
 
-        # Check if this link has been discovered
-        discovered = is_link_discovered(
-            discovered_links, pair_source_id, pair_target_id, zone_pairs
-        )
+            # Check if this link has been discovered
+            discovered = is_link_discovered(discovered_links, from_zone_id, to_zone_id, zone_pairs)
 
-        exits.append(
-            {
-                "id": pair_id,  # Include link ID in response
-                "target": to_zone_name if discovered else "???",
-                "target_id": to_zone_id,
-                "description": description,
-                "from_zone": from_zone_name if from_zone_id != current_zone_id else None,
-                "from_zone_id": from_zone_id if from_zone_id != current_zone_id else None,
-            }
-        )
+            exits.append(
+                {
+                    "id": pair_id,  # Include link ID in response
+                    "target": to_zone_name if discovered else "???",
+                    "target_id": to_zone_id,
+                    "description": description,
+                    "from_zone": from_zone_name if from_zone_id != current_zone_id else None,
+                    "from_zone_id": from_zone_id if from_zone_id != current_zone_id else None,
+                }
+            )
 
     return exits
 
