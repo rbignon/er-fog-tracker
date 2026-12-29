@@ -4,6 +4,8 @@ Tests pure functions for zone name matching, graph traversal,
 and discovery logic.
 """
 
+import pytest
+
 from fogtracker.zone_matching import (
     build_full_adjacency,
     build_preexisting_adjacency,
@@ -25,6 +27,7 @@ from fogtracker.zone_matching import (
     find_zone_pair_by_ids,
     get_discovered_nodes,
     get_zone_link_id,
+    get_zone_scaling,
     get_zones_via_preexisting,
     is_accessible_from_start,
     is_link_discovered,
@@ -549,6 +552,27 @@ class TestGetZoneLinkId:
     def test_none_values(self):
         link = {"zone_link_id": None, "link_id": None}
         assert get_zone_link_id(link) is None
+
+
+class TestGetZoneScaling:
+    """Tests for get_zone_scaling, the text shown by the mod's overlay."""
+
+    @pytest.mark.parametrize(
+        ("scaling", "expected"),
+        [
+            ("tier 4, previously 9", "tier 4, previously 9"),
+            ("tier 4, previously 9, start group", "tier 4, previously 9"),
+            ("tier 4, previously 9, group 2 with Dectus Medallion", "tier 4, previously 9"),
+            ("group 2 with Pureblood Knight's Medal", None),
+            (None, None),
+        ],
+    )
+    def test_without_the_group(self, scaling, expected):
+        assert get_zone_scaling({"altus": {"scaling": scaling}}, "altus") == expected
+
+    def test_unknown_zone(self):
+        assert get_zone_scaling({}, "altus") is None
+        assert get_zone_scaling({"altus": {}}, "caelid") is None
 
 
 class TestBuildZonePairsIndex:

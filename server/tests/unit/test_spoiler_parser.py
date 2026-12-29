@@ -174,6 +174,12 @@ class TestExtractRequiredItem:
     def test_rusty_key(self):
         assert _extract_required_item("using the Rusty Key", "") == "Rusty Key"
 
+    def test_stonesword_key(self):
+        assert (
+            _extract_required_item("at the entrance to Gaol Cave, with Stonesword Key", "")
+            == "Stonesword Key"
+        )
+
     def test_hole_laden_necklace(self):
         assert _extract_required_item("using the Hole-Laden Necklace", "") == "Hole-Laden Necklace"
 
@@ -300,6 +306,61 @@ class TestParseConnectionLine:
         )
         assert conn is not None
         assert conn.is_one_way is True
+
+    def test_key_after_the_details(self):
+        """Archipelago logs name there the key that the text of fog.txt leaves out."""
+        conn = _parse_connection_line(
+            "  Random: Liurnia (using the 1st Belfry labeled Crumbling Lands) "
+            "--> Liurnia (arriving in Church of Vows), using Crumbling Sword Key"
+        )
+        assert conn is not None
+        assert conn.required_item == "Crumbling Sword Key"
+        assert conn.required_item_from is None
+        assert conn.target == "Liurnia"
+        assert conn.target_details == "arriving in Church of Vows"
+
+    def test_key_in_the_details_comes_first(self):
+        """The mod finds the link of the Medal by this name."""
+        conn = _parse_connection_line(
+            "  Random: Chapel of Anticipation (using the Pureblood Knight's Medal from anywhere) "
+            "--> Caelid (at the entrance to Gaol Cave), using Stonesword Key"
+        )
+        assert conn is not None
+        assert conn.required_item == "Pureblood Knight's Medal"
+
+    @pytest.mark.parametrize("suffix", ["using Stonesword Key", "using an item from Caelid"])
+    def test_text_after_details_without_a_known_pattern(self, suffix):
+        conn = _parse_connection_line(
+            "  Random: Altus Plateau (at the entrance to Unsightly Catacombs) "
+            f"--> Liurnia (along the side path from Stormhill), {suffix}"
+        )
+        assert conn is not None
+        assert conn.target == "Liurnia"
+        assert conn.target_details == "along the side path from Stormhill"
+
+    def test_two_keys(self):
+        conn = _parse_connection_line(
+            "  Random: Deep Ainsel Well (at the top of the Deep Ainsel Well) "
+            "--> Caelid (at the entrance to Gaol Cave, with Stonesword Key), using Dark Moon Ring"
+        )
+        assert conn is not None
+        assert conn.required_item == "Stonesword Key and Dark Moon Ring"
+
+    def test_key_replaces_an_action(self):
+        conn = _parse_connection_line(
+            "  Random: Ancient Ruins of Rauh (burning the Sealing Tree) "
+            "--> Liurnia (arriving in Church of Vows), using Messmer's Kindling"
+        )
+        assert conn is not None
+        assert conn.required_item == "Messmer's Kindling"
+
+    def test_item_area_is_not_a_key(self):
+        conn = _parse_connection_line(
+            "  Random: Limgrave (near beach) --> Caelid (at the border), using an item from Liurnia"
+        )
+        assert conn is not None
+        assert conn.required_item is None
+        assert conn.required_item_from == "Liurnia"
 
     def test_bidirectional_fog_gate(self):
         conn = _parse_connection_line("  Random: Limgrave (near beach) --> Caelid (at the border)")

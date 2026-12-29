@@ -122,6 +122,7 @@ class TestZoneQueryHandler:
         mock_game = MagicMock()
         mock_game.zone_links = sample_zone_links
         mock_game.discovered_zone_links = sample_discovered_links
+        mock_game.zones = {}
 
         # Mock resolver to return multiple candidates, but only one is discovered
         mock_resolver = MagicMock()
@@ -164,6 +165,7 @@ class TestZoneQueryHandler:
         mock_game = MagicMock()
         mock_game.zone_links = sample_zone_links
         mock_game.discovered_zone_links = sample_discovered_links
+        mock_game.zones = {}
 
         # Mock resolver to return candidates where 2 are discovered
         mock_resolver = MagicMock()
@@ -204,6 +206,7 @@ class TestZoneQueryHandler:
         mock_game = MagicMock()
         mock_game.zone_links = sample_zone_links
         mock_game.discovered_zone_links = []  # Nothing discovered
+        mock_game.zones = {}
 
         mock_resolver = MagicMock()
         mock_resolver.resolve_by_col.return_value = (None, None)
@@ -242,6 +245,7 @@ class TestZoneQueryHandler:
         mock_game = MagicMock()
         mock_game.zone_links = sample_zone_links
         mock_game.discovered_zone_links = sample_discovered_links
+        mock_game.zones = {}
 
         mock_resolver = MagicMock()
         # Col resolves to undiscovered zone
@@ -284,6 +288,7 @@ class TestZoneQueryHandler:
         mock_game = MagicMock()
         mock_game.zone_links = sample_zone_links
         mock_game.discovered_zone_links = sample_discovered_links
+        mock_game.zones = {}
 
         mock_resolver = MagicMock()
         # Col resolves to discovered zone (zone_id must match fixture)
@@ -322,6 +327,7 @@ class TestZoneQueryHandler:
         mock_game = MagicMock()
         mock_game.zone_links = sample_zone_links
         mock_game.discovered_zone_links = sample_discovered_links
+        mock_game.zones = {}
 
         mock_resolver = MagicMock()
         mock_resolver.resolve_by_col.return_value = ("limgrave", "Limgrave")

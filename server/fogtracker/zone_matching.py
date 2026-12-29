@@ -1078,7 +1078,10 @@ def compute_zone_exits(
 
 def get_zone_scaling(zones: dict[str, dict] | None, zone_id: str) -> str | None:
     """
-    Get the scaling text for a zone by its zone_key.
+    Get the scaling text for a zone by its zone_key, for the mod's overlay.
+
+    Without the group that Archipelago logs add to it: the web graph shows it (web/js/groups.js),
+    in game it would only make the line longer.
 
     Args:
         zones: Zone metadata dict keyed by zone_id (zone_key)
@@ -1092,6 +1095,11 @@ def get_zone_scaling(zones: dict[str, dict] | None, zone_id: str) -> str | None:
 
     zone = zones.get(zone_id)
     if zone:
-        return zone.get("scaling")
+        scaling = zone.get("scaling")
+        return (
+            re.sub(r"(?:^|, )(?:start group|group \d+ with .+)$", "", scaling) or None
+            if scaling
+            else None
+        )
 
     return None

@@ -82,6 +82,7 @@ KNOWN_KEY_ITEMS = [
     "Cursemark of Death",
     "Dark Moon Ring",
     "Well Depths Key",
+    "Stonesword Key",
 ]
 
 # Known actions that require items (not items themselves but indicate item requirements)
@@ -322,7 +323,8 @@ def _parse_connection_line(line: str) -> ConnectionInfo | None:
     source_part, target_part = parts
 
     source, source_details = _extract_area_and_details(source_part)
-    target, target_details = _extract_area_and_details(target_part)
+    # What follows the details (", using ...") is read below
+    target, target_details = _extract_area_and_details(re.sub(r"\), using .+$", ")", target_part))
 
     # Extract "using an item from..." or "using items from..."
     required_item_from = None
@@ -356,6 +358,13 @@ def _parse_connection_line(line: str) -> ConnectionInfo | None:
 
     # Extract required item name from details
     required_item = _extract_required_item(source_details, target_details)
+    # Archipelago logs name after the details the key that they leave out
+    key_match = re.search(r"\), using (?!(?:an )?items? from )(.+)$", content)
+    # The mod finds the link of the Medal by this exact name
+    if key_match and required_item != "Pureblood Knight's Medal":
+        key = key_match.group(1).strip()
+        named = required_item if required_item in KNOWN_KEY_ITEMS else None
+        required_item = f"{named} and {key}" if named else key
 
     return ConnectionInfo(
         id=str(uuid4()),

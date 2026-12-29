@@ -507,7 +507,7 @@ Acknowledgment with resolved zone info.
 | `exits[].target_id` | Zone key of the target (even if `target` is `???`) |
 | `exits[].from_zone_id` | Zone key of `from_zone` (null when `from_zone` is null) |
 | `stats` | Discovery progress |
-| `scaling` | Zone scaling tier text (optional, from spoiler log) |
+| `scaling` | Zone scaling tier text (optional, from spoiler log, without the group of Archipelago logs) |
 
 #### Mod → Server: `zone_query`
 
@@ -560,7 +560,7 @@ Response with resolved zone and exits.
 | `exits` | Available fog gates from current zone |
 | `exits[].target_id` | Zone key of the target (even if `target` is `???`) |
 | `exits[].from_zone_id` | Zone key of `from_zone` (null when `from_zone` is null) |
-| `scaling` | Zone scaling tier text (optional, from spoiler log) |
+| `scaling` | Zone scaling tier text (optional, from spoiler log, without the group of Archipelago logs) |
 
 #### Mod → Server: `debug_log`
 

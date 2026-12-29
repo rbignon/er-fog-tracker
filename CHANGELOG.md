@@ -9,6 +9,14 @@ All notable changes to this project will be documented in this file.
 #### Web
 * Color areas by group, with the key item of each group in the legend, for logs that have groups (Archipelago with fog groups)
 
+#### Server
+* Show the key item of the links that need a Stonesword Key, and of those where an Archipelago log names it after the details (belfries, Raya Lucaria gates...)
+
+### Changed
+
+#### Server
+* Leave the group of the area out of the scaling text sent to the overlay
+
 ### Fixed
 
 #### Web
