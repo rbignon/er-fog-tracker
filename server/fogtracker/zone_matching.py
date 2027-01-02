@@ -78,6 +78,8 @@ def propagate_initial_preexisting(
     # Build index: (source_id, target_id) -> zone_link_id
     zp_by_endpoints: dict[tuple[str, str], str] = {}
     for zp in zone_pairs:
+        if zp.get("type") != "preexisting":
+            continue  # a fog gate between the same zones is not discovered on foot
         zp_id = zp.get("id")
         src = zp.get("source_id")
         tgt = zp.get("target_id")
@@ -684,34 +686,6 @@ def get_zones_via_preexisting(
     return visited
 
 
-def is_link_discovered(
-    discovered_links: list[dict],
-    source_id: str,
-    target_id: str,
-    zone_pairs: list[dict],
-) -> bool:
-    """Check if a link (in either direction) has been discovered.
-
-    Args:
-        source_id: Source zone_key
-        target_id: Target zone_key
-    """
-    zp_index = build_zone_pairs_index(zone_pairs)
-
-    for dl in discovered_links:
-        link_id = get_zone_link_id(dl)
-        zp = zp_index.get(link_id)
-        if zp:
-            dl_src_id = zp["source_id"]
-            dl_tgt_id = zp["target_id"]
-            # Check both directions (random links are bidirectional)
-            if (dl_src_id == source_id and dl_tgt_id == target_id) or (
-                dl_src_id == target_id and dl_tgt_id == source_id
-            ):
-                return True
-    return False
-
-
 def is_accessible_from_start(
     discovered_links: list[dict],
     target_zone_id: str,
@@ -1006,6 +980,8 @@ def compute_zone_exits(
     # This ensures we only show exits from zones the player can actually reach
     merged_zone_ids = get_zones_via_preexisting(zone_pairs, current_zone_id, discovered_links)
 
+    discovered_ids = {get_zone_link_id(dl) for dl in discovered_links}
+
     exits = []
     seen_link_ids = set()  # Deduplicate by link ID
 
@@ -1043,8 +1019,8 @@ def compute_zone_exits(
             if from_zone_id not in merged_zone_ids:
                 continue
 
-            # Check if this link has been discovered
-            discovered = is_link_discovered(discovered_links, from_zone_id, to_zone_id, zone_pairs)
+            # This very link, not another one between the same zones (a way on foot)
+            discovered = pair_id is not None and pair_id in discovered_ids
 
             exits.append(
                 {

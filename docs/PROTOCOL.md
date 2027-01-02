@@ -301,7 +301,7 @@ Create a discovery (REST fallback, prefer WebSocket).
 |-------|-------------|
 | `source_id` | Source zone key |
 | `target_id` | Target zone key |
-| `link_id` | Optional link UUID for disambiguation |
+| `link_id` | Optional UUID of the link chosen: a preexisting one discovers only the ways on foot between the two zones; without it, a fog gate was crossed and every link between them is discovered |
 
 **Response**:
 ```json

@@ -178,11 +178,10 @@ Zone A ────┼────────────────┼──�
            └────────────────┘
 ```
 
-**Parallel Links Behavior**: When discovering any link between two zones, ALL parallel links between those same zones are discovered together. This is because:
+**Parallel Links Behavior**: When crossing a fog gate between two zones, ALL parallel links between those same zones are discovered together. This is because:
 
 1. The mod cannot distinguish which specific fog gate was traversed (entity IDs map to the same source/target maps)
-2. The in-game display already shows all exits to a zone as discovered if any link exists
-3. From the player's perspective, they've "found the connection" between zones A and B
+2. From the player's perspective, they've "found the connection" between zones A and B
 
 **Example**: Divine Tower of Caelid has 3 entrances from Dragonbarrow:
 - Middle entrance (link-1)
@@ -190,6 +189,8 @@ Zone A ────┼────────────────┼──�
 - Left entrance (link-3, leads to boss arena)
 
 When traversing any entrance to the tower, links 1 and 2 are both discovered (same `target_id: caelid_tower`). Link 3 goes to a different zone (`target_id: caelid_tower_boss`) so it remains undiscovered.
+
+**Exception**: going from one zone to the other on foot (a preexisting link) discovers the preexisting links between them only. A fog gate that joins the same two zones stays undiscovered, on the site and in the overlay, until it is crossed.
 
 **Note**: Links to different target zones are NOT auto-discovered, only links with identical `source_id` AND `target_id`.
 
@@ -274,7 +275,7 @@ Siofra River ─────────► Mountaintops ◄──────�
 
 ### Parallel Links Propagation
 
-When discovering a link between zones A and B, ALL links with the same `source_id` and `target_id` are discovered together:
+When crossing a fog gate between zones A and B, ALL links with the same `source_id` and `target_id` are discovered together:
 
 ```
            ┌─ Fog Gate 1 (middle entrance) ─┐
@@ -287,7 +288,7 @@ Traverse any entrance → Both links discovered
 ```
 
 **Algorithm**:
-1. Find all zone links where (`source_id`, `target_id`) matches (either direction)
+1. Find all zone links where (`source_id`, `target_id`) matches (either direction); for a step on foot (preexisting propagation, or back-propagation where a preexisting link leads that way), only the preexisting ones
 2. For each link not already discovered:
    - Mark link as discovered
    - First link goes to `main_links`, others to `forward_links` in the result

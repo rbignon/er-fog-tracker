@@ -442,8 +442,14 @@ async def propagate_discovery(
     now = datetime.now(UTC).isoformat()
 
     # Build index for looking up ALL links between two zones (not just one direction)
-    def find_all_zone_link_ids(src_id: str, dst_id: str) -> list[tuple[str, str]]:
-        """Find all zone_link IDs for links between src_id and dst_id (both directions)."""
+    def find_all_zone_link_ids(
+        src_id: str, dst_id: str, on_foot: bool = False
+    ) -> list[tuple[str, str]]:
+        """Find all zone_link IDs for links between src_id and dst_id (both directions).
+
+        With on_foot, the preexisting links only: walking from one zone to the other does not
+        tell where a fog gate between them leads.
+        """
         results = []
         for zp in zone_pairs:
             zp_id = zp.get("id")
@@ -452,6 +458,8 @@ async def propagate_discovery(
             zp_src = zp.get("source_id")
             zp_dst = zp.get("target_id")
             if not zp_src or not zp_dst:
+                continue
+            if on_foot and zp.get("type") != "preexisting":
                 continue
             # Match either direction
             if (zp_src == src_id and zp_dst == dst_id) or (zp_src == dst_id and zp_dst == src_id):
@@ -485,8 +493,10 @@ async def propagate_discovery(
         if path_to_source:
             logger.debug("[DISCOVERY] Back-propagation path: %s", path_to_source)
             for src, dst in path_to_source:
-                # Discover ALL parallel links between src and dst during back-propagation
-                all_parallel_links = find_all_zone_link_ids(src, dst)
+                # Discover ALL parallel links between src and dst during back-propagation,
+                # the fog gates only when there is no way on foot in that direction
+                on_foot = any(zone == dst for zone, _is_bidir in preexisting_adj.get(src, []))
+                all_parallel_links = find_all_zone_link_ids(src, dst, on_foot)
                 for link_uuid, link_type in all_parallel_links:
                     # Check if this specific link is already discovered
                     already_discovered = any(
@@ -533,6 +543,12 @@ async def propagate_discovery(
         else:
             logger.warning("[DISCOVERY] No path found from START to '%s'", source_id)
 
+    # The site names the link chosen, which may be a way on foot. The mod names none: it only
+    # reports fog gates crossed.
+    main_on_foot = any(
+        zp.get("id") == link_id and zp.get("type") == "preexisting" for zp in zone_pairs if link_id
+    )
+
     # BFS through preexisting links
     # For the initial link, use provided link_id if available
     # Mark the initial link specially so we can identify it
@@ -563,7 +579,9 @@ async def propagate_discovery(
         # Record ALL parallel links between src and dst as discovered
         # This handles cases where multiple fog gates connect the same two zones
         # (e.g., multiple entrances to Divine Tower of Caelid from Dragonbarrow)
-        all_parallel_links = find_all_zone_link_ids(src, dst)
+        # Every step but the main one is a way on foot, which discovers no fog gate
+        on_foot = main_on_foot if is_main_link else True
+        all_parallel_links = find_all_zone_link_ids(src, dst, on_foot)
 
         for link_uuid, link_type in all_parallel_links:
             # Check if this specific link is already discovered

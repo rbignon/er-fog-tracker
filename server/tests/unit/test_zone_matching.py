@@ -30,7 +30,6 @@ from fogtracker.zone_matching import (
     get_zone_scaling,
     get_zones_via_preexisting,
     is_accessible_from_start,
-    is_link_discovered,
     link_exists,
     names_match,
     propagate_initial_preexisting,
@@ -1041,46 +1040,6 @@ class TestComputeTotalZones:
         assert compute_total_zones([]) == 0
 
 
-class TestIsLinkDiscovered:
-    """Tests for is_link_discovered function."""
-
-    def test_link_is_discovered(self, simple_zone_pairs, discovered_chapel_to_limgrave):
-        assert is_link_discovered(
-            discovered_chapel_to_limgrave,
-            "chapel_start",
-            "limgrave",
-            simple_zone_pairs,
-        )
-
-    def test_link_discovered_reverse_direction(
-        self, simple_zone_pairs, discovered_chapel_to_limgrave
-    ):
-        # Random links are bidirectional, should match in reverse
-        assert is_link_discovered(
-            discovered_chapel_to_limgrave,
-            "limgrave",
-            "chapel_start",
-            simple_zone_pairs,
-        )
-
-    def test_link_not_discovered(self, simple_zone_pairs, discovered_chapel_to_limgrave):
-        assert not is_link_discovered(
-            discovered_chapel_to_limgrave,
-            "limgrave",
-            "caelid",
-            simple_zone_pairs,
-        )
-
-    def test_exact_zone_id_match_required(self, simple_zone_pairs, discovered_chapel_to_limgrave):
-        # Zone IDs must match exactly - similar IDs should not match
-        assert not is_link_discovered(
-            discovered_chapel_to_limgrave,
-            "chapel",  # Wrong zone_id (should be chapel_start)
-            "limgrave",
-            simple_zone_pairs,
-        )
-
-
 class TestFindPathPrioritizingDiscovered:
     """Tests for find_path_prioritizing_discovered function."""
 
@@ -1177,6 +1136,15 @@ class TestComputeZoneExits:
 
         exits = compute_zone_exits(zone_pairs, [*discovered, {"zone_link_id": "loop"}], current)
         assert {e["description"]: e["target"].lower() for e in exits} == opposite
+
+    def test_gate_parallel_to_a_discovered_way_on_foot_stays_hidden(self):
+        """Walking between two zones tells nothing of where a gate between them leads."""
+        zone_pairs, discovered = self._loop(source_id="scadualtus")
+        exits = compute_zone_exits(zone_pairs, discovered, "rauhbase")
+        assert [e["target"] for e in exits] == ["???", "???"]
+
+        exits = compute_zone_exits(zone_pairs, [*discovered, {"zone_link_id": "loop"}], "rauhbase")
+        assert "???" not in {e["target"] for e in exits}
 
     def test_one_way_link_inside_the_group_is_listed_from_its_source(self):
         zone_pairs, discovered = self._loop(is_one_way=True)
@@ -1915,6 +1883,16 @@ class TestPropagateInitialPreexisting:
         link_ids = {r["zone_link_id"] for r in result}
         # link-4 is limgrave -> caelid (random), should not be included
         assert "link-4" not in link_ids
+
+    @pytest.mark.parametrize("gate_first", [True, False])
+    def test_gate_parallel_to_a_way_on_foot_is_not_recorded(self, gate_first):
+        ends = {"source_id": "zone_a", "target_id": "zone_b"}
+        zone_pairs = [
+            {"id": "gate", "type": "random", **ends},
+            {"id": "foot", "type": "preexisting", **ends},
+        ]
+        result = propagate_initial_preexisting(zone_pairs[:: 1 if gate_first else -1], "zone_a")
+        assert result == [{"zone_link_id": "foot"}]
 
     def test_unknown_starting_zone(self, simple_zone_pairs):
         """Unknown starting zone returns empty list."""

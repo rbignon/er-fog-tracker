@@ -381,6 +381,79 @@ class TestFormatIngameDisplay:
         assert "╰─" in display
 
 
+class TestGateParallelToAWayOnFoot:
+    """A fog gate between two zones also joined on foot is discovered by crossing it, not by walking."""
+
+    @pytest.fixture
+    def mock_game(self):
+        from unittest.mock import MagicMock
+        from uuid import uuid4
+
+        def link(link_id, source_id, target_id, link_type, **extra):
+            return {
+                "id": link_id,
+                "source": source_id.title(),
+                "source_id": source_id,
+                "target": target_id.title(),
+                "target_id": target_id,
+                "type": link_type,
+                "is_one_way": False,
+                **extra,
+            }
+
+        game = MagicMock()
+        game.id = uuid4()
+        game.zone_links = [
+            link("gate-start", "start", "valley", "random"),
+            link("foot", "valley", "castle", "preexisting"),
+            link("gate-loop", "castle", "valley", "random"),
+            link("gate-far", "castle", "tower", "random"),
+        ]
+        game.discovered_zone_links = []
+        game.starting_zone_id = "start"
+        return game
+
+    @staticmethod
+    async def _discover(game, source_id, target_id, link_id=None):
+        from unittest.mock import AsyncMock, MagicMock
+
+        from fogtracker.game_logic import propagate_discovery
+
+        db = AsyncMock()
+        result = MagicMock()
+        result.scalar_one_or_none.return_value = game
+        db.execute.return_value = result
+        await propagate_discovery(db, game.id, source_id, target_id, link_id=link_id)
+        return {dl["zone_link_id"] for dl in game.discovered_zone_links}
+
+    @pytest.mark.asyncio
+    async def test_walking_does_not_discover_the_gate(self, mock_game):
+        assert await self._discover(mock_game, "start", "valley") == {"gate-start", "foot"}
+
+    @pytest.mark.asyncio
+    async def test_crossing_the_gate_discovers_it(self, mock_game):
+        mock_game.discovered_zone_links = [{"zone_link_id": i} for i in ("gate-start", "foot")]
+        found = await self._discover(mock_game, "valley", "castle")
+        assert found == {"gate-start", "foot", "gate-loop"}
+
+    @pytest.mark.asyncio
+    async def test_back_propagation_goes_on_foot_when_it_can(self, mock_game):
+        found = await self._discover(mock_game, "castle", "tower")
+        assert found == {"gate-start", "foot", "gate-far"}
+
+    @pytest.mark.asyncio
+    async def test_back_propagation_takes_the_gate_against_a_one_way_path(self, mock_game):
+        mock_game.zone_links[1].update(source_id="castle", target_id="valley", is_one_way=True)
+        found = await self._discover(mock_game, "castle", "tower")
+        assert {"gate-start", "gate-loop", "gate-far"} <= found
+
+    @pytest.mark.asyncio
+    async def test_choosing_the_way_on_foot_on_the_site_leaves_the_gate(self, mock_game):
+        mock_game.discovered_zone_links = [{"zone_link_id": "gate-start"}]
+        found = await self._discover(mock_game, "valley", "castle", link_id="foot")
+        assert found == {"gate-start", "foot"}
+
+
 class TestParallelLinksDiscovery:
     """Tests for parallel links discovery (multiple fog gates between same zones).
 

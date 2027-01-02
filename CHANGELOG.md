@@ -21,6 +21,7 @@ All notable changes to this project will be documented in this file.
 
 #### Server
 * List a fog gate of the current zone in the overlay when it leads to a zone also reachable on foot: only the gate at the other end was listed
+* Keep a fog gate undiscovered when its two zones are also joined on foot, until it is crossed: walking from one zone to the other revealed where it leads (gates already recorded as discovered in existing games stay so)
 
 #### Web
 * Fix the graph not rendering because D3.js was blocked by its integrity check: load D3 v7.9.0 from a pinned jsDelivr URL instead of the floating d3js.org alias, which started serving a newer release
